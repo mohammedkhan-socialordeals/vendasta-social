@@ -68,11 +68,19 @@ class Credentials:
         raise TypeError("Credentials cannot be serialized.")
 
 
-def load_credentials(env=None, repo_root: Path = REPO_ROOT) -> Credentials:
+DEFAULT_KEY_PATH = Path.home() / ".vendasta" / "social-posting-sord.json"
+
+
+def load_credentials(env=None, repo_root: Path = REPO_ROOT, default_path: Path | None = DEFAULT_KEY_PATH) -> Credentials:
     env = os.environ if env is None else env
     path, inline = env.get("VENDASTA_KEY_FILE"), env.get("VENDASTA_KEY_JSON")
-    if bool(path) == bool(inline):
-        raise ConfigError("Set exactly one of VENDASTA_KEY_FILE (recommended) or VENDASTA_KEY_JSON.")
+    if path and inline:
+        raise ConfigError("Set only one of VENDASTA_KEY_FILE (recommended) or VENDASTA_KEY_JSON, not both.")
+    if not path and not inline:
+        if default_path is not None and Path(default_path).exists():
+            path = str(default_path)  # the place the web page saves an uploaded key
+        else:
+            raise ConfigError("No key added yet. Add the service account key file first.")
     if path:
         p = Path(path).expanduser()
         try:

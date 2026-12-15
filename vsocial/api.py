@@ -264,12 +264,15 @@ class Service:
                        ok=not problems, problems=problems)
         if problems:
             raise ApiError("Draft NOT confirmed: " + "; ".join(problems) + " (HTTP was 200 but that is not success).")
-        seen = self._seen_in(self.list_drafts(client, 50), post.text)
+        seen = self._read_back(lambda: self.list_drafts(client, 50), post.text)
         return {"ok": True, "read_back_found": seen, "results": sanitize(resp.get("results"))}
 
-    @staticmethod
-    def _seen_in(listing, text) -> bool:
-        return text[:40] in json.dumps(listing)
+    def _read_back(self, fetch, text):
+        """True/False if the item was found; None if the read-back itself failed. Never turns a success into an error."""
+        try:
+            return text[:40] in json.dumps(fetch())
+        except ApiError:
+            return None
 
     # -------------------------------------------------------------- schedule
     def schedule(self, client: Client, post: Post, schedule_at: datetime, approved_by: str):
@@ -323,7 +326,7 @@ class Service:
         if problems:
             raise ApiError("Schedule NOT confirmed: " + "; ".join(problems) + " Lock kept. Check the 'posts' "
                            "command before trying again.")
-        seen = self._seen_in(self.list_posts(client, 50), post.text)
+        seen = self._read_back(lambda: self.list_posts(client, 50), post.text)
         return {"ok": True, "read_back_found": seen, "receipt": receipt.name}
 
     def _check_lead(self, when: datetime):

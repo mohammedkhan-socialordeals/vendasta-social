@@ -179,3 +179,41 @@ def load_post(client: Client, name: str) -> Post:
         check_media_url(u)
     canon = json.dumps({"text": text, "channels": channels, "media_urls": media}, sort_keys=True)
     return Post(name, text, tuple(channels), tuple(media), hashlib.sha256(canon.encode()).hexdigest())
+
+
+HASHTAG_RE = re.compile(r"^#[A-Za-z0-9_]{2,60}$")
+PROFILE_TEXT = {"business_name": 120, "website": 200, "location": 200, "audience": 400, "tone": 300,
+                "summary": 1500, "compliance_notes": 1500}
+PROFILE_LISTS = {"services": (30, 120), "hashtags_always": (15, 61), "hashtags_never": (30, 61), "avoid": (30, 200)}
+
+
+def clean_profile(data: dict) -> dict:
+    """Validate a client profile (business facts + writing rules). Unknown fields are rejected."""
+    _only_keys(data, set(PROFILE_TEXT) | set(PROFILE_LISTS), "profile.json")
+    out = {}
+    for key, limit in PROFILE_TEXT.items():
+        v = data.get(key, "")
+        if not isinstance(v, str) or len(v) > limit or _CTRL.search(v.replace("\n", " ")):
+            raise ConfigError(f"profile '{key}' must be text up to {limit} characters.")
+        out[key] = v.strip()
+    for key, (count, width) in PROFILE_LISTS.items():
+        v = data.get(key, [])
+        if not isinstance(v, list) or len(v) > count:
+            raise ConfigError(f"profile '{key}' must be a list of up to {count} items.")
+        items = []
+        for x in v:
+            if not isinstance(x, str) or not x.strip() or len(x) > width or _CTRL.search(x):
+                raise ConfigError(f"profile '{key}' has a bad item.")
+            x = x.strip()
+            if key.startswith("hashtags") and not HASHTAG_RE.match(x):
+                raise ConfigError(f"'{x[:30]}' is not a valid hashtag (letters, numbers, underscore, starts with #).")
+            items.append(x)
+        out[key] = items
+    return out
+
+
+def load_profile(client: Client) -> dict | None:
+    path = client.path / "profile.json"
+    if not path.exists():
+        return None
+    return clean_profile(_read_json(path))
