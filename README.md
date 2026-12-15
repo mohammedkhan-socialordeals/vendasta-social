@@ -32,7 +32,7 @@ Blog posts are intentionally not included. Brett's notes say the blog scheduling
 - **Limits**: image prompts at 2000 characters, a daily image cap per account (default 20, maximum 50), size limits on posts, email HTML and responses.
 - **Email HTML**: rejected if it contains script, iframe, form, object, embed, `javascript:` or `on...=` handlers.
 - **Kill switch**: create a file named `DISABLED` in the repo folder, or set `VSOCIAL_DISABLE=1`, and all live calls stop.
-- **Tests**: 56 automated tests cover each rule above, including checks that the tool fails safe.
+- **Tests**: 76 automated tests cover each rule above, including checks that the tool fails safe.
 
 What this cannot protect against: someone who already controls the computer where the key lives, or a stolen GitHub account that can approve its own pull requests. The steps below reduce both risks.
 
@@ -54,6 +54,14 @@ Ask Claude (with this repo open): "Fill in the profile for <client> and write 5 
 3. They get the key file from the team password manager and upload it on the Setup tab (or you run the tool once on a shared web-team machine instead, which keeps the key in one place).
 
 The page has the same safety rules as the command line: everything is off per client until `client.json` is changed through a reviewed pull request (the page cannot turn features on), nothing is sent without a typed confirmation, scheduling needs the approver's name and a time at least 15 minutes away, and it is locked to your computer by an access code in the link printed in the terminal, a host check, and a strict content policy.
+
+---
+
+## Hosted version (one link for the whole team)
+
+For a company link instead of installing on each computer, the web team deploys the app on a small server. Colleagues open `https://<your-domain>`, enter their name and the **team password**, upload the Vendasta key (it stays on the server), add clients, write **several posts at once**, give each a date and time (or save it as a draft) and send them all to Vendasta. Vendasta publishes each scheduled post at its time.
+
+Step-by-step for the web team: [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Protections: HTTPS only, slow password hashing, lockout after 5 wrong passwords, short sessions, CSRF and Host/Origin checks, strict content policy, `noindex`, the name typed at sign-in recorded in the audit log, a kill switch, and the same allowlist, dry-run, approval and no-retry rules as everything else. A shared password cannot prove who did what, so keep it inside the team.
 
 ---
 
@@ -100,7 +108,7 @@ cd vendasta-social
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest discover -s tests    # expect: Ran 56 tests ... OK
+python -m unittest discover -s tests    # expect: Ran 76 tests ... OK
 ```
 
 ### Step 5: Point the tool at the key

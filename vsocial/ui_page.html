@@ -40,7 +40,7 @@ ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:4px 0}
 code{background:#eceff4;padding:1px 6px;border-radius:5px;font-size:13px}
 .chan{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .chan input{width:auto}.chan small{color:var(--mute)}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.bad{color:var(--bad)}
 .caps{display:flex;gap:6px;flex-wrap:wrap}
 .post{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
 .post:hover{border-color:var(--accent)}
@@ -56,11 +56,12 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
 </head>
 <body>
 <header>
-  <h1>Social Posting</h1><span class="tag" id="ver"></span>
+  <h1>Social Posting</h1><span class="tag" id="ver"></span><span class="tag" id="who"></span><button class="btn sec tiny hidden" id="logout">Sign out</button>
   <nav>
     <button data-tab="setup" class="on">1. Setup</button>
-    <button data-tab="create">2. Create &amp; post</button>
-    <button data-tab="activity">3. Activity</button>
+    <button data-tab="create">2. One post</button>
+    <button data-tab="batch">3. Many posts</button>
+    <button data-tab="activity">4. Activity</button>
   </nav>
 </header>
 <main>
@@ -69,7 +70,7 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
 <section id="tab-setup">
   <div class="card">
     <h2>How this works</h2>
-    <p class="sub">This page runs on <b>this computer only</b>. It cannot be opened from another device or shared as a link. Your colleague installs it on their own computer (steps are in the README) and adds the key there. Nothing is posted unless you press a button and type a confirmation.</p>
+    <p class="sub" id="howText">This page runs on <b>this computer only</b>. It cannot be opened from another device or shared as a link. Nothing is posted unless you press a button and type a confirmation.</p>
   </div>
 
   <div class="card">
@@ -85,7 +86,7 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
 
   <div class="card">
     <h2><span class="num">2</span> Add the key <span id="keyBadge" class="badge b-off">checking</span></h2>
-    <p class="sub">The key is saved on this computer in a private folder (owner-only permissions). It is never shown again, never logged and never put in the code folder.</p>
+    <p class="sub">The key is saved on the machine this page runs on, in a private folder (owner-only permissions). It is never shown again, never logged and never put in the code folder.</p>
     <div id="keyMsg"></div>
     <label for="keyFile">Choose the key file you downloaded</label>
     <input type="file" id="keyFile" accept=".json,application/json">
@@ -201,6 +202,32 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
   <div class="card"><h2>Result</h2><div id="resMsg"></div><pre id="res">Nothing yet.</pre></div>
 </section>
 
+<section id="tab-batch" class="hidden">
+  <div class="card">
+    <h2>Many posts at once</h2>
+    <p class="sub">Write several posts, give each a time (or save it as a draft), then send them all to Vendasta in one go. Vendasta publishes each scheduled post at its time. Saved drafts notify the client.</p>
+    <div class="row nomt"><select id="bClient" class="narrow"></select><button class="btn sec" id="bLoadCh">Load channels</button></div>
+    <div id="bChanWrap" class="hidden"><label>Post to (applies to every post below)</label><div id="bChannels"></div></div>
+    <div id="bClientMsg"></div>
+    <label for="bAppr">Approved by (full name)</label><input type="text" id="bAppr" placeholder="Kenny Montgomery">
+  </div>
+  <div class="card">
+    <h2>Space them out <small class="mute">(optional)</small></h2>
+    <div class="grid2">
+      <div><label for="bStart">First post at</label><input type="datetime-local" id="bStart"></div>
+      <div><label for="bGap">Then one every</label>
+        <select id="bGap"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>1 day</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
+    </div>
+    <div class="row"><button class="btn sec" id="bApplyTimes">Fill in the times</button><button class="btn sec" id="bAddTags">Add client hashtags to all posts</button></div>
+  </div>
+  <div id="bRows"></div>
+  <div class="row"><button class="btn sec" id="bAdd">+ Add another post</button></div>
+  <div class="card">
+    <div class="row nomt"><button class="btn sec" id="bPrev">Preview all (sends nothing)</button><button class="btn danger" id="bGo">Send all to Vendasta</button><button class="btn sec" id="bNew">Start a new batch</button></div>
+    <div id="bMsg"></div><div id="bRes"></div>
+  </div>
+</section>
+
 <section id="tab-activity" class="hidden">
   <div class="card">
     <h2>Recent activity <button class="btn sec tiny" id="actRefresh">Refresh</button></h2>
@@ -243,7 +270,7 @@ const busy = async (btn, fn) => { btn.disabled = true; say("#resMsg", "", ""); t
 
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["setup", "create", "activity"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  ["setup", "create", "batch", "activity"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
   if (b.dataset.tab === "activity") loadActivity();
   if (b.dataset.tab === "create") { loadPosts(); loadProfile(); }
 }));
@@ -262,7 +289,7 @@ function confirmBox(title, lines, expected, label) {
 }
 
 function fillClientSelects() {
-  for (const sel of [$("#testClient"), $("#client")]) {
+  for (const sel of [$("#testClient"), $("#client"), $("#bClient")]) {
     const keep = sel.value; sel.replaceChildren();
     for (const c of state.status.clients) if (!c.error) sel.append(el("option", {value: c.slug}, c.name + " (" + c.slug + ")"));
     if (keep) sel.value = keep;
@@ -286,6 +313,11 @@ async function refresh() {
     box.append(el("div", {class: "post static"}, el("b", {}, c.name), " ", el("small", {}, c.slug + " · " + (c.account || "")), caps));
   }
   fillClientSelects();
+  if (s.user) { if (!$("#bAppr").value) $("#bAppr").value = s.user; if (!$("#appr").value) $("#appr").value = s.user; }
+  if (s.hosted) {
+    $("#who").textContent = "Signed in as " + s.user; $("#logout").classList.remove("hidden");
+    $("#howText").textContent = "This page runs on your company's server. The key and client folders are kept there. Nothing is posted unless you press a button and type a confirmation. Anyone with the team password can use it, so keep the link and password inside the team.";
+  }
 }
 
 $("#keyFile").addEventListener("change", () => { $("#keyBtn").disabled = !$("#keyFile").files.length; });
@@ -446,6 +478,98 @@ async function loadPosts() {
   } catch (err) { box.append(el("p", {class: "sub"}, err.message)); }
 }
 $("#plRefresh").addEventListener("click", loadPosts);
+
+$("#logout").addEventListener("click", () => { fetch("/logout", {method: "POST", headers: {"Content-Type": "application/json", "X-VS-Token": TOKEN}, body: "{}"}).then(() => location.reload()); });
+
+// ---------- many posts
+const newBatchId = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return "b" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
+let batchId = newBatchId();
+const localInput = d => { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); };
+function renumber() { document.querySelectorAll(".brow .bnum").forEach((n, i) => { n.textContent = String(i + 1); }); }
+function addRow() {
+  const card = el("div", {class: "card brow"});
+  const rm = el("button", {class: "btn sec tiny", type: "button"}, "Remove");
+  const text = el("textarea", {class: "btext", maxlength: "5000"}), media = el("textarea", {class: "bmedia short"});
+  const mode = el("select", {class: "bmode"}, el("option", {value: "schedule"}, "Schedule at a time"), el("option", {value: "draft"}, "Save as draft only"));
+  const at = el("input", {type: "datetime-local", class: "bat"});
+  mode.addEventListener("change", () => { at.disabled = mode.value === "draft"; });
+  rm.addEventListener("click", () => { card.remove(); renumber(); });
+  card.append(el("h2", {}, "Post ", el("span", {class: "bnum"}, "1"), " ", rm),
+    el("label", {}, "Post text"), text, el("label", {}, "Image links (one per line, https only)"), media,
+    el("div", {class: "grid2"}, el("div", {}, el("label", {}, "What to do"), mode), el("div", {}, el("label", {}, "Date and time (your time zone)"), at)));
+  $("#bRows").append(card); renumber(); return card;
+}
+$("#bAdd").addEventListener("click", addRow);
+addRow();
+$("#bNew").addEventListener("click", () => { batchId = newBatchId(); $("#bRows").replaceChildren(); addRow(); $("#bRes").replaceChildren(); say("#bMsg", "", ""); });
+$("#bLoadCh").addEventListener("click", e => busy(e.target, async () => {
+  const client = $("#bClient").value; if (!client) { say("#bClientMsg", "err", "Add a client first (Setup tab)."); return; }
+  try {
+    const r = await api("read", {client, what: "channels"}), box = $("#bChannels"); box.replaceChildren();
+    for (const c of r.channels || []) box.append(el("label", {class: "chan plain"}, el("input", {type: "checkbox", value: c.ssid}), el("span", {}, c.name || c.ssid), el("small", {}, c.type + " · " + c.ssid)));
+    if (!(r.channels || []).length) box.append(el("p", {class: "sub"}, "No channels found for this account."));
+    $("#bChanWrap").classList.remove("hidden"); say("#bClientMsg", "", "");
+  } catch (err) { say("#bClientMsg", "err", err.message); }
+}));
+$("#bClient").addEventListener("change", () => { $("#bChanWrap").classList.add("hidden"); });
+$("#bApplyTimes").addEventListener("click", () => {
+  const start = $("#bStart").value; if (!start) { say("#bMsg", "err", "Pick the first post's date and time."); return; }
+  const gap = Number($("#bGap").value) * 3600000; let i = 0;
+  document.querySelectorAll(".brow").forEach(r => { if (r.querySelector(".bmode").value === "schedule") { r.querySelector(".bat").value = localInput(new Date(new Date(start).getTime() + gap * i)); i++; } });
+  say("#bMsg", "good", "Times filled in. Check each one before sending.");
+});
+$("#bAddTags").addEventListener("click", async e => busy(e.target, async () => {
+  try {
+    const r = await api("profile", {client: $("#bClient").value}), tags = (r.profile && r.profile.hashtags_always) || [];
+    if (!tags.length) { say("#bMsg", "note", "No client hashtags saved yet. Add them in the client profile (tab 2)."); return; }
+    document.querySelectorAll(".btext").forEach(t => { const have = t.value.toLowerCase(), add = tags.filter(x => !have.includes(x.toLowerCase())); if (add.length) t.value = (t.value.trimEnd() + "\n\n" + add.join(" ")).trim(); });
+    say("#bMsg", "good", "Hashtags added where missing.");
+  } catch (err) { say("#bMsg", "err", err.message); }
+}));
+function collectBatch() {
+  const channels = [...document.querySelectorAll("#bChannels input:checked")].map(i => i.value);
+  if (!$("#bClient").value) throw new Error("Choose a client.");
+  if (!channels.length) throw new Error("Press 'Load channels' and tick where these posts should go.");
+  const rows = [...document.querySelectorAll(".brow")]; if (!rows.length) throw new Error("Add at least one post.");
+  const posts = rows.map((r, i) => {
+    const mode = r.querySelector(".bmode").value, text = r.querySelector(".btext").value, atv = r.querySelector(".bat").value;
+    if (!text.trim()) throw new Error("Post " + (i + 1) + " has no text.");
+    if (mode === "schedule" && !atv) throw new Error("Post " + (i + 1) + " needs a date and time (or switch it to 'Save as draft').");
+    return {text, mode, media_urls: lines(r.querySelector(".bmedia").value), at: mode === "schedule" ? new Date(atv).toISOString() : undefined};
+  });
+  return {client: $("#bClient").value, batch_id: batchId, channels, approved_by: $("#bAppr").value.trim(), posts};
+}
+function drawBatchResults(r) {
+  const box = $("#bRes"); box.replaceChildren();
+  const t = el("table", {}, el("tr", {}, ...["Post", "What", "Result"].map(h => el("th", {}, h))));
+  r.results.forEach((x, i) => {
+    let msg;
+    if (!x.ok) msg = x.error;
+    else if (!r.live) msg = "Preview OK (nothing sent)";
+    else if (x.result && x.result.read_back_found === true) msg = (x.mode === "draft" ? "Draft saved" : "Scheduled") + " and found in Vendasta's list";
+    else msg = "Vendasta accepted it, but it was not found in the list yet. Check the Business App before retrying";
+    t.append(el("tr", {}, el("td", {}, String(i + 1)), el("td", {}, x.mode === "draft" ? "Draft" : "Schedule"), el("td", {class: x.ok ? "" : "bad"}, (x.ok ? "✓ " : "✗ ") + msg)));
+  });
+  box.append(t);
+  if (r.log && r.log.length) box.append(el("pre", {}, r.log.join("\n\n")));
+}
+$("#bPrev").addEventListener("click", e => busy(e.target, async () => {
+  try { const r = await api("batch", Object.assign(collectBatch(), {live: false})); drawBatchResults(r); say("#bMsg", r.results.every(x => x.ok) ? "good" : "err", r.results.every(x => x.ok) ? "Preview looks fine. Nothing was sent." : "Fix the problems marked below."); }
+  catch (err) { say("#bMsg", "err", err.message); $("#bRes").replaceChildren(); }
+}));
+$("#bGo").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    const b = collectBatch(), expected = "SEND " + b.posts.length + " POSTS";
+    if (b.posts.some(p => p.mode === "schedule") && !b.approved_by) throw new Error("Enter who approved these posts.");
+    const summary = ["Client: " + b.client, "Channels: " + b.channels.join(", "), "Approved by: " + (b.approved_by || "(drafts only)"), ""];
+    b.posts.forEach((p, i) => summary.push("Post " + (i + 1) + " - " + (p.mode === "draft" ? "SAVE AS DRAFT (client is notified)" : "PUBLISH " + new Date(p.at).toString()), p.text.slice(0, 160) + (p.text.length > 160 ? "…" : ""), ""));
+    const typed = await confirmBox("Send " + b.posts.length + " post(s) to Vendasta?", summary, expected, "Type  " + expected + "  to confirm");
+    if (typed === null) return;
+    const r = await api("batch", Object.assign(b, {live: true, typed})); drawBatchResults(r);
+    const allOk = r.results.every(x => x.ok);
+    say("#bMsg", allOk ? "good" : "err", allOk ? "All posts were sent to Vendasta." : "Some posts were NOT sent or need checking. See below. Do not resend ones marked as unknown without checking the Business App.");
+  } catch (err) { say("#bMsg", "err", err.message + (err.unknown ? " Outcome unknown: check the Business App first." : "")); }
+}));
 
 async function loadActivity() {
   const box = $("#act"); box.replaceChildren();

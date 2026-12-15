@@ -35,6 +35,8 @@ def build_parser():
     p.add_argument("--scopes", help="space-separated scope override, e.g. 'business-app'")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="offline self-test: config + key file (no network)")
+    sub.add_parser("serve", help="run the hosted version (settings come from environment variables)")
+    sub.add_parser("hash-password", help="make the hashed team password for the hosted version")
     u = sub.add_parser("ui", help="open the local setup and posting web page (127.0.0.1 only)")
     u.add_argument("--port", type=int, default=8765)
     u.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
@@ -77,6 +79,15 @@ def run(args, transport=None, confirm=tty_confirm, audit=None, out=print) -> int
             on = [k for k, v in c.enabled.items() if v] or ["nothing"]
             print(f"OK: client {slug}: enabled = {', '.join(on)}")
         return 0
+    if args.cmd == "serve":
+        from .web import serve_web
+
+        serve_web()
+        return 0
+    if args.cmd == "hash-password":
+        from .web import hash_password_cli
+
+        return hash_password_cli()
     if args.cmd == "ui":
         from .ui import serve
 
