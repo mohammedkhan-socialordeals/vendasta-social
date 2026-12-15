@@ -208,6 +208,33 @@ class TestPosting(UiTest):
         self.assertNotIn("division", json.dumps(body))
 
 
+class TestProfile(UiTest):
+    GOOD_PROFILE = {"business_name": "Acme Dental", "website": "https://acme.example", "location": "Springfield",
+                    "audience": "Local families", "tone": "Warm, plain English", "summary": "Family dentist.",
+                    "services": ["Cleanings"], "avoid": ["Guaranteed results"], "hashtags_always": ["#AcmeDental"],
+                    "hashtags_never": ["#sale"], "compliance_notes": "No before/after claims."}
+
+    def test_profile_round_trip(self):
+        self.add_client()
+        self.assertEqual(self.api("profile", {"client": "acme"})[1]["profile"], None)
+        st, body = self.api("profile/save", {"client": "acme", "profile": self.GOOD_PROFILE})
+        self.assertEqual(st, 200, body)
+        self.assertEqual(self.api("profile", {"client": "acme"})[1]["profile"]["hashtags_always"], ["#AcmeDental"])
+
+    def test_bad_profile_rejected_and_not_written(self):
+        self.add_client()
+        for bad in (dict(self.GOOD_PROFILE, hashtags_always=["AcmeDental"]), dict(self.GOOD_PROFILE, hashtags_always=["#a b"]),
+                    dict(self.GOOD_PROFILE, extra="x"), dict(self.GOOD_PROFILE, services="not a list"),
+                    dict(self.GOOD_PROFILE, summary="x" * 2000)):
+            self.assertEqual(self.api("profile/save", {"client": "acme", "profile": bad})[0], 400)
+        self.assertFalse((self.clients / "acme" / "profile.json").exists())
+
+    def test_profile_needs_no_feature_switched_on(self):
+        self.add_client()  # all features OFF: editing the profile sends nothing to Vendasta
+        self.assertEqual(self.api("profile/save", {"client": "acme", "profile": self.GOOD_PROFILE})[0], 200)
+        self.assertEqual(self.transport.calls, [])
+
+
 class TestPageSource(unittest.TestCase):
     def test_page_has_no_inline_handlers_or_unsafe_dom(self):
         html = (Path(__file__).resolve().parent.parent / "vsocial" / "ui_page.html").read_text()

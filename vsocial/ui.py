@@ -21,7 +21,7 @@ from . import __version__
 from .api import Service, find_services
 from .audit import Audit
 from .auth import DEFAULT_KEY_PATH, Credentials, TokenProvider, load_credentials
-from .config import CAPS, DEFAULT_CLIENTS_DIR, check_name, init_client, load_client, load_post
+from .config import CAPS, DEFAULT_CLIENTS_DIR, check_name, clean_profile, init_client, load_client, load_post, load_profile
 from .transport import Transport
 from .util import REPO_ROOT, ApiError, ConfigError, PolicyError, SecurityError, VSocialError, is_inside, sanitize
 
@@ -161,6 +161,19 @@ class App:
             raise
         return {"saved": name, "sha256": post.sha256[:16]}
 
+    def api_profile(self, d):
+        return {"profile": load_profile(self._client(d))}
+
+    def api_profile_save(self, d):
+        client = self._client(d)
+        prof = d.get("profile")
+        if not isinstance(prof, dict):
+            raise ConfigError("Profile is missing.")
+        clean = clean_profile(prof)  # raises on anything invalid, nothing written
+        (client.path / "profile.json").write_text(json.dumps(clean, indent=2) + "\n", encoding="utf-8")
+        self.audit.log(operation="profile-saved", client=client.slug)
+        return {"profile": clean}
+
     def api_post_list(self, d):
         client = self._client(d)
         posts = client.path / "posts"
@@ -218,7 +231,7 @@ class App:
         return {"rows": rows}
 
     ROUTES = {"status": "api_status", "key": "api_key", "client/create": "api_client_create", "read": "api_read",
-              "post/save": "api_post_save", "post/list": "api_post_list", "draft": "api_draft",
+              "post/save": "api_post_save", "profile": "api_profile", "profile/save": "api_profile_save", "post/list": "api_post_list", "draft": "api_draft",
               "schedule": "api_schedule", "image": "api_image", "activity": "api_activity"}
 
 

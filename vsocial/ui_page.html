@@ -128,12 +128,39 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
     <div id="clientMsg"></div>
   </div>
 
+  <div class="card">
+    <h2>Client profile <span id="profBadge" class="badge b-off">not loaded</span></h2>
+    <p class="sub">The facts and writing rules posts are written from. Claude fills this in from your connected tools; correct anything that is wrong. Never put anything here you would not want in a public post.</p>
+    <div class="row nomt"><button class="btn sec" id="profToggle">Show / edit profile</button></div>
+    <div id="profBox" class="hidden">
+      <div class="grid2">
+        <div><label for="pBiz">Business name</label><input type="text" id="pBiz"></div>
+        <div><label for="pWeb">Website</label><input type="text" id="pWeb"></div>
+        <div><label for="pLoc">Location / service area</label><input type="text" id="pLoc"></div>
+        <div><label for="pAud">Audience</label><input type="text" id="pAud"></div>
+      </div>
+      <label for="pTone">Tone of voice</label><input type="text" id="pTone">
+      <label for="pSum">What they do (facts only)</label><textarea id="pSum" class="short"></textarea>
+      <div class="grid2">
+        <div><label for="pSvc">Services (one per line)</label><textarea id="pSvc" class="short"></textarea></div>
+        <div><label for="pAvoid">Never say / avoid (one per line)</label><textarea id="pAvoid" class="short"></textarea></div>
+        <div><label for="pTagA">Hashtags to use (one per line)</label><textarea id="pTagA" class="short"></textarea></div>
+        <div><label for="pTagN">Hashtags never to use (one per line)</label><textarea id="pTagN" class="short"></textarea></div>
+      </div>
+      <label for="pComp">Rules for this business (for example health, legal or lending claims)</label><textarea id="pComp" class="short"></textarea>
+      <div class="row"><button class="btn" id="profSave">Save profile</button></div>
+      <div id="profMsg"></div>
+    </div>
+  </div>
+
   <div class="grid2">
     <div>
       <div class="card">
         <h2>Write the post</h2>
         <label for="text">Post text <small id="count" class="mute"></small></label>
         <textarea id="text" maxlength="5000"></textarea>
+        <div class="row"><button class="btn sec tiny" id="addTags">Add the client's hashtags</button></div>
+        <p class="sub mt">Hashtag guide: they help people find a post by topic but cannot promise reach. Use a few specific ones that fit the post: about 1&ndash;3 on Facebook, 3&ndash;5 on LinkedIn, 3&ndash;5 on Instagram. Local and topic tags beat generic ones.</p>
         <label for="media">Image links (one per line, https only)</label>
         <textarea id="media" class="short"></textarea>
         <div id="thumbs"></div>
@@ -218,7 +245,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   ["setup", "create", "activity"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
   if (b.dataset.tab === "activity") loadActivity();
-  if (b.dataset.tab === "create") loadPosts();
+  if (b.dataset.tab === "create") { loadPosts(); loadProfile(); }
 }));
 
 function confirmBox(title, lines, expected, label) {
@@ -306,7 +333,7 @@ $("#loadCh").addEventListener("click", e => busy(e.target, async () => {
     $("#chanWrap").classList.remove("hidden"); say("#clientMsg", "", ""); loadPosts();
   } catch (err) { say("#clientMsg", "err", err.message); }
 }));
-$("#client").addEventListener("change", () => { $("#chanWrap").classList.add("hidden"); state.channels = []; loadPosts(); });
+$("#client").addEventListener("change", () => { $("#chanWrap").classList.add("hidden"); state.channels = []; loadPosts(); loadProfile(); });
 
 function currentPost() {
   const channels = [...document.querySelectorAll("#channels input:checked")].map(i => i.value);
@@ -371,6 +398,37 @@ $("#iGo").addEventListener("click", e => busy(e.target, async () => {
     show(r); say("#resMsg", "good", "Image created and added to the image links.");
   } catch (err) { fail(err); }
 }));
+
+
+let profile = null;
+const lines = t => t.split("\n").map(x => x.trim()).filter(Boolean);
+const tagsOf = t => t.split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
+async function loadProfile() {
+  profile = null; const c = $("#client").value; if (!c) return;
+  try {
+    const r = await api("profile", {client: c}); profile = r.profile; const p = profile || {};
+    badge($("#profBadge"), profile ? "b-ok" : "b-warn", profile ? "filled in" : "empty: ask Claude to fill it in");
+    $("#pBiz").value = p.business_name || ""; $("#pWeb").value = p.website || ""; $("#pLoc").value = p.location || "";
+    $("#pAud").value = p.audience || ""; $("#pTone").value = p.tone || ""; $("#pSum").value = p.summary || "";
+    $("#pSvc").value = (p.services || []).join("\n"); $("#pAvoid").value = (p.avoid || []).join("\n");
+    $("#pTagA").value = (p.hashtags_always || []).join("\n"); $("#pTagN").value = (p.hashtags_never || []).join("\n");
+    $("#pComp").value = p.compliance_notes || "";
+  } catch (err) { say("#profMsg", "err", err.message); }
+}
+$("#profToggle").addEventListener("click", () => $("#profBox").classList.toggle("hidden"));
+$("#profSave").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    const r = await api("profile/save", {client: $("#client").value, profile: {business_name: $("#pBiz").value, website: $("#pWeb").value, location: $("#pLoc").value,
+      audience: $("#pAud").value, tone: $("#pTone").value, summary: $("#pSum").value, services: lines($("#pSvc").value), avoid: lines($("#pAvoid").value),
+      hashtags_always: tagsOf($("#pTagA").value), hashtags_never: tagsOf($("#pTagN").value), compliance_notes: $("#pComp").value}});
+    profile = r.profile; badge($("#profBadge"), "b-ok", "filled in"); say("#profMsg", "good", "Profile saved.");
+  } catch (err) { say("#profMsg", "err", err.message); }
+}));
+$("#addTags").addEventListener("click", () => {
+  const tags = (profile && profile.hashtags_always) || []; if (!tags.length) { say("#resMsg", "note", "No client hashtags saved yet. Add them in the client profile."); return; }
+  const t = $("#text"), have = t.value.toLowerCase(), add = tags.filter(x => !have.includes(x.toLowerCase()));
+  if (add.length) t.value = (t.value.trimEnd() + "\n\n" + add.join(" ")).trim(); t.dispatchEvent(new Event("input"));
+});
 
 async function loadPosts() {
   const box = $("#plist"), c = $("#client").value; box.replaceChildren(); if (!c) return;

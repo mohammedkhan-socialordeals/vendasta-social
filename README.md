@@ -32,7 +32,7 @@ Blog posts are intentionally not included. Brett's notes say the blog scheduling
 - **Limits**: image prompts at 2000 characters, a daily image cap per account (default 20, maximum 50), size limits on posts, email HTML and responses.
 - **Email HTML**: rejected if it contains script, iframe, form, object, embed, `javascript:` or `on...=` handlers.
 - **Kill switch**: create a file named `DISABLED` in the repo folder, or set `VSOCIAL_DISABLE=1`, and all live calls stop.
-- **Tests**: 53 automated tests cover each rule above, including checks that the tool fails safe.
+- **Tests**: 56 automated tests cover each rule above, including checks that the tool fails safe.
 
 What this cannot protect against: someone who already controls the computer where the key lives, or a stolen GitHub account that can approve its own pull requests. The steps below reduce both risks.
 
@@ -44,6 +44,9 @@ What this cannot protect against: someone who already controls the computer wher
 ./run-ui.sh          # Mac/Linux. Windows: double-click run-ui.bat
 ```
 This sets up Python, starts the page on **your own computer only** (`127.0.0.1`) and opens it in your browser. The Setup tab walks through: create the service account, **upload the key file** (it is saved to `~/.vendasta/` with owner-only permissions and never shown again), add a client, switch features on, and test the connection. The Create & post tab lets you pick channels, write the post, generate an image, preview, save a draft and schedule. Activity shows the audit log.
+
+### Claude writes the posts, a person approves them
+Ask Claude (with this repo open): "Fill in the profile for <client> and write 5 posts." Claude saves `clients/<slug>/profile.json` and draft files in `clients/<slug>/posts/`, following `docs/WRITING_POSTS.md`. Open the page, review each post, correct the profile if anything is wrong, add the image, then preview, draft and schedule. Claude never schedules anything itself, and the page never calls an AI service, so no extra key is needed.
 
 **Why it is not a shared web link:** a hosted page cannot safely hold the service-account key, and a browser tab cannot call Vendasta's API directly. So each person who uses it runs it on their own computer. To share it with a colleague:
 1. Add them as a collaborator on this **private** GitHub repo.
@@ -97,7 +100,7 @@ cd vendasta-social
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest discover -s tests    # expect: Ran 53 tests ... OK
+python -m unittest discover -s tests    # expect: Ran 56 tests ... OK
 ```
 
 ### Step 5: Point the tool at the key
