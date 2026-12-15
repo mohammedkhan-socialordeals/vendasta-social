@@ -32,9 +32,25 @@ Blog posts are intentionally not included. Brett's notes say the blog scheduling
 - **Limits**: image prompts at 2000 characters, a daily image cap per account (default 20, maximum 50), size limits on posts, email HTML and responses.
 - **Email HTML**: rejected if it contains script, iframe, form, object, embed, `javascript:` or `on...=` handlers.
 - **Kill switch**: create a file named `DISABLED` in the repo folder, or set `VSOCIAL_DISABLE=1`, and all live calls stop.
-- **Tests**: 38 automated tests cover each rule above, including checks that the tool fails safe.
+- **Tests**: 53 automated tests cover each rule above, including checks that the tool fails safe.
 
 What this cannot protect against: someone who already controls the computer where the key lives, or a stolen GitHub account that can approve its own pull requests. The steps below reduce both risks.
+
+---
+
+## The web page (easiest way to use this)
+
+```
+./run-ui.sh          # Mac/Linux. Windows: double-click run-ui.bat
+```
+This sets up Python, starts the page on **your own computer only** (`127.0.0.1`) and opens it in your browser. The Setup tab walks through: create the service account, **upload the key file** (it is saved to `~/.vendasta/` with owner-only permissions and never shown again), add a client, switch features on, and test the connection. The Create & post tab lets you pick channels, write the post, generate an image, preview, save a draft and schedule. Activity shows the audit log.
+
+**Why it is not a shared web link:** a hosted page cannot safely hold the service-account key, and a browser tab cannot call Vendasta's API directly. So each person who uses it runs it on their own computer. To share it with a colleague:
+1. Add them as a collaborator on this **private** GitHub repo.
+2. They clone it and run `./run-ui.sh`.
+3. They get the key file from the team password manager and upload it on the Setup tab (or you run the tool once on a shared web-team machine instead, which keeps the key in one place).
+
+The page has the same safety rules as the command line: everything is off per client until `client.json` is changed through a reviewed pull request (the page cannot turn features on), nothing is sent without a typed confirmation, scheduling needs the approver's name and a time at least 15 minutes away, and it is locked to your computer by an access code in the link printed in the terminal, a host check, and a strict content policy.
 
 ---
 
@@ -81,7 +97,7 @@ cd vendasta-social
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest discover -s tests    # expect: Ran 38 tests ... OK
+python -m unittest discover -s tests    # expect: Ran 53 tests ... OK
 ```
 
 ### Step 5: Point the tool at the key

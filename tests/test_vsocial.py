@@ -127,7 +127,7 @@ class TestKey(Base):
 
     def test_needs_exactly_one_source(self):
         with self.assertRaises(ConfigError):
-            load_credentials({}, repo_root=self.root)
+            load_credentials({}, repo_root=self.root, default_path=None)
         with self.assertRaises(ConfigError):
             load_credentials({"VENDASTA_KEY_FILE": "a", "VENDASTA_KEY_JSON": "{}"}, repo_root=self.root)
 
@@ -334,6 +334,13 @@ class TestSchedule(Base):
         self.assertEqual(receipt["approved_by"], "Kenny Montgomery")
         with self.assertRaises(PolicyError):
             s.schedule(self.client(), self.post(), NOW + timedelta(hours=1), "Kenny Montgomery")
+
+    def test_failed_read_back_does_not_turn_success_into_error(self):
+        r = self.routes()
+        r["social-posts/list"] = [Response(500, {}, "down")]
+        res = self.svc(FakeTransport(r)).schedule(self.client(), self.post(), NOW + timedelta(hours=1), "Kenny")
+        self.assertTrue(res["ok"])
+        self.assertIsNone(res["read_back_found"])
 
     def test_server_error_is_not_retried_and_keeps_lock(self):
         t = FakeTransport(self.routes(Response(503, {}, "upstream")))

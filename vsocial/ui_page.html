@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Social Posting</title>
+<style nonce="__NONCE__">
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2333;--mute:#5d6678;--line:#e1e5ec;--accent:#3b4fd8;--accent-ink:#fff;--ok:#157347;--okbg:#e4f5ec;--warn:#9a5b00;--warnbg:#fff1d6;--bad:#b42318;--badbg:#fde8e6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header .tag{font-size:12px;color:var(--mute)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mute);cursor:pointer}
+nav button.on{background:var(--accent);color:var(--accent-ink)}
+main{max-width:980px;margin:24px auto;padding:0 16px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.card p.sub{margin:0 0 12px;color:var(--mute);font-size:14px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:13px;flex:none}
+.badge{font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-off{background:#eceff4;color:var(--mute)}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input[type=text],input[type=datetime-local],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+button.btn{background:var(--accent);color:var(--accent-ink);border:0;padding:9px 16px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.sec{background:#eceff4;color:var(--ink)}
+button.btn.danger{background:#b42318}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+pre{background:#10151f;color:#dbe3f0;padding:12px;border-radius:8px;overflow:auto;max-height:340px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.note{background:var(--warnbg);color:#5a3a00;border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+.err{background:var(--badbg);color:var(--bad);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0;white-space:pre-wrap}
+.good{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0;white-space:pre-wrap}
+ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:4px 0}
+code{background:#eceff4;padding:1px 6px;border-radius:5px;font-size:13px}
+.chan{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.chan input{width:auto}.chan small{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.caps{display:flex;gap:6px;flex-wrap:wrap}
+.post{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+.post:hover{border-color:var(--accent)}
+.post small{color:var(--mute)}
+#modal{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;place-items:center;padding:16px;z-index:9}
+#modal .box{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:20px}
+#modal pre{max-height:260px}
+.hidden{display:none}
+img.thumb{max-width:160px;max-height:120px;border-radius:8px;border:1px solid var(--line);margin:6px 8px 0 0}
+.plain{font-weight:400;margin:0}.auto{width:auto}.mt{margin-top:10px}.narrow{max-width:340px}.nomt{margin-top:0}.mute{font-weight:400;color:var(--mute)}
+textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTitle{margin:0 0 8px;font-size:17px}.post.static{cursor:default}label.plain{display:flex}
+</style>
+</head>
+<body>
+<header>
+  <h1>Social Posting</h1><span class="tag" id="ver"></span>
+  <nav>
+    <button data-tab="setup" class="on">1. Setup</button>
+    <button data-tab="create">2. Create &amp; post</button>
+    <button data-tab="activity">3. Activity</button>
+  </nav>
+</header>
+<main>
+<div id="banner"></div>
+
+<section id="tab-setup">
+  <div class="card">
+    <h2>How this works</h2>
+    <p class="sub">This page runs on <b>this computer only</b>. It cannot be opened from another device or shared as a link. Your colleague installs it on their own computer (steps are in the README) and adds the key there. Nothing is posted unless you press a button and type a confirmation.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span> Create the service account <span class="badge b-off">done in Vendasta</span></h2>
+    <p class="sub">An admin with the "Can create and manage admins" permission does this once.</p>
+    <ol class="steps">
+      <li>Partner Center &rarr; <b>Administration</b> &rarr; <b>Advanced</b> &rarr; <b>Service Accounts</b>.</li>
+      <li>Click <b>Create Account</b>. Title <code>Social Posting</code>, Email ID <code>social-posting-sord</code>. Click <b>Create</b>.</li>
+      <li>On <b>Manage Keys</b>, click <b>Generate Private Key (RS256)</b>. A <code>.json</code> file downloads once.</li>
+      <li>Put a backup copy in the team password manager.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> Add the key <span id="keyBadge" class="badge b-off">checking</span></h2>
+    <p class="sub">The key is saved on this computer in a private folder (owner-only permissions). It is never shown again, never logged and never put in the code folder.</p>
+    <div id="keyMsg"></div>
+    <label for="keyFile">Choose the key file you downloaded</label>
+    <input type="file" id="keyFile" accept=".json,application/json">
+    <label class="plain"><input type="checkbox" id="keyReplace" class="auto"> Replace the saved key</label>
+    <div class="row"><button class="btn" id="keyBtn" disabled>Save key</button></div>
+    <p class="sub mt">Prefer the terminal? Save it as <code>~/.vendasta/social-posting-sord.json</code> and run <code>chmod 600</code> on it.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span> Add a client <span class="badge b-off">everything starts OFF</span></h2>
+    <p class="sub">Creates a folder for the client. Nothing can be read or posted for them until it is switched on (step 4). Use the client's Account Group ID from Vendasta.</p>
+    <div class="grid2">
+      <div><label for="cName">Client name</label><input type="text" id="cName" placeholder="Acme Dental"></div>
+      <div><label for="cSlug">Folder name (lowercase, hyphens)</label><input type="text" id="cSlug" placeholder="acme-dental"></div>
+    </div>
+    <label for="cAg">Account Group ID</label><input type="text" id="cAg" placeholder="AG-XXXXXXXXXX">
+    <div class="row"><button class="btn" id="cBtn">Add client</button></div>
+    <div id="cMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span> Switch features on <span class="badge b-warn">needs a reviewed change</span></h2>
+    <p class="sub">For safety this page cannot turn features on. Edit <code>clients/&lt;folder&gt;/client.json</code>, change the feature you need to <code>true</code> and submit it as a GitHub pull request for the web team to approve. Start with <code>read</code> only, then <code>images</code>, <code>drafts</code>, and last <code>scheduling</code>. Note that creating a draft makes Vendasta notify the client.</p>
+    <div id="clients"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">5</span> Test the connection <span class="badge b-off">read-only</span></h2>
+    <p class="sub">Lists the client's channels. Nothing is created or posted.</p>
+    <div class="row"><select id="testClient" class="narrow"></select><button class="btn" id="testBtn">Run read-only test</button></div>
+    <div id="testMsg"></div>
+  </div>
+</section>
+
+<section id="tab-create" class="hidden">
+  <div class="card">
+    <h2>Client</h2>
+    <div class="row nomt"><select id="client" class="narrow"></select><button class="btn sec" id="loadCh">Load channels</button></div>
+    <div id="chanWrap" class="hidden"><label>Post to</label><div id="channels"></div></div>
+    <div id="clientMsg"></div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>Write the post</h2>
+        <label for="text">Post text <small id="count" class="mute"></small></label>
+        <textarea id="text" maxlength="5000"></textarea>
+        <label for="media">Image links (one per line, https only)</label>
+        <textarea id="media" class="short"></textarea>
+        <div id="thumbs"></div>
+        <label for="pname">Post name (saved in the client's folder)</label>
+        <input type="text" id="pname">
+        <div class="row"><button class="btn sec" id="saveBtn">Save post file</button></div>
+      </div>
+
+      <div class="card">
+        <h2>Generate an image</h2>
+        <p class="sub">Uses the account's daily image quota. The link is added to the box above.</p>
+        <label for="iprompt">Describe the image</label><textarea id="iprompt" class="short"></textarea>
+        <label for="isize">Size</label>
+        <select id="isize"><option>auto</option><option>1024x1024</option><option>1536x1024</option><option>1024x1536</option></select>
+        <div class="row"><button class="btn sec" id="iPrev">Preview request</button><button class="btn" id="iGo">Generate image</button></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Save as a draft</h2>
+        <p class="sub">Vendasta notifies the client when a draft is created.</p>
+        <div class="row nomt"><button class="btn sec" id="dPrev">Preview (sends nothing)</button><button class="btn" id="dGo">Create draft</button></div>
+      </div>
+      <div class="card">
+        <h2>Schedule the post</h2>
+        <p class="sub">Publishes publicly. Must be at least 15 minutes from now.</p>
+        <label for="when">Date and time (your time zone)</label><input type="datetime-local" id="when">
+        <label for="appr">Approved by (full name)</label><input type="text" id="appr" placeholder="Kenny Montgomery">
+        <div class="row"><button class="btn sec" id="sPrev">Preview (sends nothing)</button><button class="btn danger" id="sGo">Schedule post</button></div>
+      </div>
+      <div class="card">
+        <h2>Saved posts <button class="btn sec tiny" id="plRefresh">Refresh</button></h2>
+        <div id="plist"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>Result</h2><div id="resMsg"></div><pre id="res">Nothing yet.</pre></div>
+</section>
+
+<section id="tab-activity" class="hidden">
+  <div class="card">
+    <h2>Recent activity <button class="btn sec tiny" id="actRefresh">Refresh</button></h2>
+    <p class="sub">Every call this tool makes is recorded on this computer (no keys, no post text).</p>
+    <div id="act"></div>
+  </div>
+</section>
+
+<div id="modal"><div class="box">
+  <h2 id="mTitle"></h2>
+  <pre id="mBody"></pre>
+  <label for="mInput" id="mLabel"></label>
+  <input type="text" id="mInput" autocomplete="off">
+  <div class="row"><button class="btn danger" id="mOk" disabled>Confirm</button><button class="btn sec" id="mCancel">Cancel</button></div>
+</div></div>
+</main>
+
+<script nonce="__NONCE__">
+"use strict";
+const TOKEN = "__TOKEN__";
+const $ = s => document.querySelector(s);
+let state = {status: null, channels: []};
+if (location.search) history.replaceState(null, "", location.pathname);
+
+async function api(path, body) {
+  const r = await fetch("/api/" + path, {method: "POST", headers: {"Content-Type": "application/json", "X-VS-Token": TOKEN}, body: JSON.stringify(body || {})});
+  let j; try { j = await r.json(); } catch (e) { j = {error: "Bad response from the local server."}; }
+  if (!r.ok) { const e = new Error(j.error || ("HTTP " + r.status)); e.unknown = j.outcome_unknown; throw e; }
+  return j;
+}
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "class") n.className = v; else n.setAttribute(k, v); }
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+function say(target, kind, text) { const t = $(target); t.replaceChildren(); if (text) t.append(el("div", {class: kind}, text)); }
+function badge(node, kind, text) { node.className = "badge " + kind; node.textContent = text; }
+const busy = async (btn, fn) => { btn.disabled = true; say("#resMsg", "", ""); try { await fn(); } finally { btn.disabled = false; } };
+
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["setup", "create", "activity"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "activity") loadActivity();
+  if (b.dataset.tab === "create") loadPosts();
+}));
+
+function confirmBox(title, lines, expected, label) {
+  return new Promise(resolve => {
+    $("#mTitle").textContent = title; $("#mBody").textContent = lines.join("\n");
+    $("#mLabel").textContent = label || ("Type  " + expected + "  to confirm");
+    const input = $("#mInput"), ok = $("#mOk"); input.value = ""; ok.disabled = true;
+    $("#modal").style.display = "grid"; input.focus();
+    const done = v => { $("#modal").style.display = "none"; input.oninput = ok.onclick = $("#mCancel").onclick = null; resolve(v); };
+    input.oninput = () => { ok.disabled = input.value.trim() !== expected; };
+    ok.onclick = () => done(input.value.trim());
+    $("#mCancel").onclick = () => done(null);
+  });
+}
+
+function fillClientSelects() {
+  for (const sel of [$("#testClient"), $("#client")]) {
+    const keep = sel.value; sel.replaceChildren();
+    for (const c of state.status.clients) if (!c.error) sel.append(el("option", {value: c.slug}, c.name + " (" + c.slug + ")"));
+    if (keep) sel.value = keep;
+  }
+}
+
+async function refresh() {
+  const s = await api("status"); state.status = s;
+  $("#ver").textContent = "v" + s.version;
+  const ban = $("#banner"); ban.replaceChildren();
+  if (s.kill_switch) ban.append(el("div", {class: "err"}, "Kill switch is ON. All live calls are blocked. Remove the DISABLED file to continue."));
+  const kb = $("#keyBadge");
+  if (s.key.configured) { badge(kb, "b-ok", "Key loaded (" + s.key.alg + ", id " + s.key.kid + "…) from " + s.key.source); say("#keyMsg", "", ""); }
+  else { badge(kb, "b-warn", "No key yet"); say("#keyMsg", "note", s.key.problem || "Add the key file below."); }
+  const box = $("#clients"); box.replaceChildren();
+  if (!s.clients.length) box.append(el("p", {class: "sub"}, "No clients yet. Add one in step 3."));
+  for (const c of s.clients) {
+    const caps = el("div", {class: "caps"});
+    if (c.error) caps.append(el("span", {class: "badge b-bad"}, c.error));
+    else for (const k of s.caps) caps.append(el("span", {class: "badge " + (c.enabled[k] ? "b-ok" : "b-off")}, k + ": " + (c.enabled[k] ? "ON" : "off")));
+    box.append(el("div", {class: "post static"}, el("b", {}, c.name), " ", el("small", {}, c.slug + " · " + (c.account || "")), caps));
+  }
+  fillClientSelects();
+}
+
+$("#keyFile").addEventListener("change", () => { $("#keyBtn").disabled = !$("#keyFile").files.length; });
+$("#keyBtn").addEventListener("click", e => busy(e.target, async () => {
+  const f = $("#keyFile").files[0]; if (!f) return;
+  if (f.size > 20000) { say("#keyMsg", "err", "That file is too big to be a key."); return; }
+  try {
+    await api("key", {json: await f.text(), replace: $("#keyReplace").checked});
+    $("#keyFile").value = ""; $("#keyBtn").disabled = true; $("#keyReplace").checked = false;
+    await refresh(); say("#keyMsg", "good", "Key saved on this computer. You can delete the downloaded copy now (keep the password-manager backup).");
+  } catch (err) { say("#keyMsg", "err", err.message); }
+}));
+
+$("#cName").addEventListener("input", () => {
+  if (!$("#cSlug").dataset.touched) $("#cSlug").value = $("#cName").value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+});
+$("#cSlug").addEventListener("input", () => { $("#cSlug").dataset.touched = "1"; });
+$("#cBtn").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    await api("client/create", {name: $("#cName").value.trim(), slug: $("#cSlug").value.trim(), account_group_id: $("#cAg").value.trim()});
+    await refresh(); say("#cMsg", "good", "Client added with everything OFF. Next: ask the web team to switch on 'read' (step 4).");
+    $("#cName").value = $("#cSlug").value = $("#cAg").value = ""; delete $("#cSlug").dataset.touched;
+  } catch (err) { say("#cMsg", "err", err.message); }
+}));
+
+$("#testBtn").addEventListener("click", e => busy(e.target, async () => {
+  const client = $("#testClient").value; if (!client) { say("#testMsg", "err", "Add a client first."); return; }
+  try {
+    const r = await api("read", {client, what: "channels"});
+    const chans = r.channels || [];
+    say("#testMsg", "good", "Connection works. Found " + chans.length + " channel(s): " + (chans.map(c => c.name || c.ssid).join(", ") || "none"));
+  } catch (err) { say("#testMsg", "err", err.message); }
+}));
+
+$("#loadCh").addEventListener("click", e => busy(e.target, async () => {
+  const client = $("#client").value; if (!client) { say("#clientMsg", "err", "Add a client first (Setup tab)."); return; }
+  try {
+    const r = await api("read", {client, what: "channels"});
+    state.channels = r.channels || []; const box = $("#channels"); box.replaceChildren();
+    for (const c of state.channels) {
+      const cb = el("input", {type: "checkbox", value: c.ssid});
+      box.append(el("label", {class: "chan plain"}, cb, el("span", {}, c.name || c.ssid), el("small", {}, c.type + " · " + c.ssid)));
+    }
+    if (!state.channels.length) box.append(el("p", {class: "sub"}, "No channels found for this account."));
+    $("#chanWrap").classList.remove("hidden"); say("#clientMsg", "", ""); loadPosts();
+  } catch (err) { say("#clientMsg", "err", err.message); }
+}));
+$("#client").addEventListener("change", () => { $("#chanWrap").classList.add("hidden"); state.channels = []; loadPosts(); });
+
+function currentPost() {
+  const channels = [...document.querySelectorAll("#channels input:checked")].map(i => i.value);
+  const media = $("#media").value.split("\n").map(s => s.trim()).filter(Boolean);
+  return {client: $("#client").value, name: $("#pname").value.trim(), text: $("#text").value, channels, media_urls: media};
+}
+function drawThumbs() {
+  const t = $("#thumbs"); t.replaceChildren();
+  for (const u of $("#media").value.split("\n").map(s => s.trim()).filter(x => x.startsWith("https://")).slice(0, 6)) t.append(el("img", {class: "thumb", src: u, alt: "attached image", referrerpolicy: "no-referrer"}));
+}
+$("#media").addEventListener("change", drawThumbs);
+$("#text").addEventListener("input", () => { $("#count").textContent = $("#text").value.length + " / 5000"; });
+function defaultName() { const d = new Date(), p = n => String(n).padStart(2, "0"); return "post-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()); }
+$("#pname").value = defaultName();
+
+function show(r, kind) {
+  say("#resMsg", kind || "", "");
+  const parts = []; if (r.log && r.log.length) parts.push(r.log.join("\n\n"));
+  parts.push(JSON.stringify(r.result === undefined ? r : r.result, null, 2));
+  $("#res").textContent = parts.join("\n\n"); $("#res").scrollIntoView({block: "nearest"});
+}
+function fail(err) { say("#resMsg", "err", err.message + (err.unknown ? "\n\nThe outcome is unknown. Do NOT try again. Check the Vendasta Business App first." : "")); $("#res").textContent = ""; }
+function outcome(r, what) {
+  const res = r.result || {};
+  if (!res.ok) { say("#resMsg", "err", "Not confirmed. See the result below and check the Vendasta Business App before trying again."); return; }
+  if (res.read_back_found === true) say("#resMsg", "good", what + " and found in Vendasta's list.");
+  else say("#resMsg", "note", what + ": Vendasta accepted it, but it was not found in the list yet. Open the Business App to confirm before doing anything else.");
+}
+async function save() { const p = currentPost(); if (!p.client) throw new Error("Choose a client."); if (!p.channels.length) throw new Error("Tick at least one channel (press 'Load channels')."); return api("post/save", p); }
+
+$("#saveBtn").addEventListener("click", e => busy(e.target, async () => { try { const r = await save(); say("#resMsg", "good", "Saved post file '" + r.saved + "'."); loadPosts(); } catch (err) { fail(err); } }));
+$("#dPrev").addEventListener("click", e => busy(e.target, async () => { try { await save(); show(await api("draft", {client: $("#client").value, post: $("#pname").value.trim(), live: false})); } catch (err) { fail(err); } }));
+$("#dGo").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    await save(); const p = currentPost(), c = $("#client").value;
+    const typed = await confirmBox("Create this draft?", ["Client: " + c, "Channels: " + p.channels.join(", "), "Images: " + (p.media_urls.join(", ") || "none"), "", p.text, "", "Vendasta will notify the client about this draft."], c);
+    if (typed === null) return;
+    const r = await api("draft", {client: c, post: p.name, live: true, typed}); show(r, "good"); outcome(r, "Draft created"); loadPosts();
+  } catch (err) { fail(err); }
+}));
+function whenIso() { const v = $("#when").value; if (!v) throw new Error("Pick a date and time."); return new Date(v).toISOString(); }
+$("#sPrev").addEventListener("click", e => busy(e.target, async () => { try { await save(); show(await api("schedule", {client: $("#client").value, post: $("#pname").value.trim(), at: whenIso(), approved_by: $("#appr").value.trim(), live: false})); } catch (err) { fail(err); } }));
+$("#sGo").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    const iso = whenIso(), who = $("#appr").value.trim(); if (!who) throw new Error("Enter who approved this post.");
+    await save(); const p = currentPost();
+    const typed = await confirmBox("Schedule this PUBLIC post?", ["Client: " + p.client, "Channels: " + p.channels.join(", "), "When: " + new Date(iso).toString(), "Approved by: " + who, "Images: " + (p.media_urls.join(", ") || "none"), "", p.text], p.name, "Type the post name  " + p.name + "  to confirm");
+    if (typed === null) return;
+    const r = await api("schedule", {client: p.client, post: p.name, at: iso, approved_by: who, live: true, typed}); show(r); outcome(r, "Post scheduled"); loadPosts();
+  } catch (err) { fail(err); }
+}));
+
+$("#iPrev").addEventListener("click", e => busy(e.target, async () => { try { show(await api("image", {client: $("#client").value, prompt: $("#iprompt").value, size: $("#isize").value, live: false})); } catch (err) { fail(err); } }));
+$("#iGo").addEventListener("click", e => busy(e.target, async () => {
+  try {
+    const c = $("#client").value;
+    const typed = await confirmBox("Generate one image?", ["Client: " + c, "Prompt: " + $("#iprompt").value, "", "This uses the account's daily image quota."], c);
+    if (typed === null) return;
+    const r = await api("image", {client: c, prompt: $("#iprompt").value, size: $("#isize").value, live: true, typed});
+    const urls = (r.result && r.result.urls) || [];
+    $("#media").value = ($("#media").value.trim() + "\n" + urls.join("\n")).trim(); drawThumbs();
+    show(r); say("#resMsg", "good", "Image created and added to the image links.");
+  } catch (err) { fail(err); }
+}));
+
+async function loadPosts() {
+  const box = $("#plist"), c = $("#client").value; box.replaceChildren(); if (!c) return;
+  try {
+    const r = await api("post/list", {client: c});
+    if (!r.posts.length) box.append(el("p", {class: "sub"}, "No saved posts yet."));
+    for (const p of r.posts) {
+      const d = el("div", {class: "post"}, el("b", {}, p.name), " ", el("span", {class: "badge " + (p.status === "saved" ? "b-off" : p.status === "scheduled" ? "b-ok" : "b-warn")}, p.status), el("br"), el("small", {}, p.text.slice(0, 90)));
+      d.addEventListener("click", () => {
+        $("#pname").value = p.name; $("#text").value = p.text; $("#media").value = p.media_urls.join("\n"); drawThumbs();
+        document.querySelectorAll("#channels input").forEach(i => { i.checked = p.channels.includes(i.value); }); $("#text").dispatchEvent(new Event("input"));
+      });
+      box.append(d);
+    }
+  } catch (err) { box.append(el("p", {class: "sub"}, err.message)); }
+}
+$("#plRefresh").addEventListener("click", loadPosts);
+
+async function loadActivity() {
+  const box = $("#act"); box.replaceChildren();
+  try {
+    const r = await api("activity"); const t = el("table", {}, el("tr", {}, ...["Time", "Who", "What", "Account", "Result"].map(h => el("th", {}, h))));
+    for (const x of r.rows) t.append(el("tr", {}, el("td", {}, (x.ts || "").replace("T", " ").slice(0, 19)), el("td", {}, x.actor || ""), el("td", {}, x.operation || ""), el("td", {}, x.account || x.client || ""), el("td", {}, x.dry_run ? "dry-run" : (x.status !== undefined ? "HTTP " + x.status : (x.ok === false ? "not confirmed" : "ok")))));
+    box.append(r.rows.length ? t : el("p", {class: "sub"}, "Nothing yet."));
+  } catch (err) { box.append(el("p", {class: "sub"}, err.message)); }
+}
+$("#actRefresh").addEventListener("click", loadActivity);
+
+refresh().catch(err => say("#banner", "err", err.message));
+</script>
+</body>
+</html>

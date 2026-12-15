@@ -35,6 +35,9 @@ def build_parser():
     p.add_argument("--scopes", help="space-separated scope override, e.g. 'business-app'")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="offline self-test: config + key file (no network)")
+    u = sub.add_parser("ui", help="open the local setup and posting web page (127.0.0.1 only)")
+    u.add_argument("--port", type=int, default=8765)
+    u.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
     s = sub.add_parser("init-client", help="create a client folder (everything OFF)")
     s.add_argument("--slug", required=True)
     s.add_argument("--account-group-id", required=True)
@@ -73,6 +76,11 @@ def run(args, transport=None, confirm=tty_confirm, audit=None, out=print) -> int
             c = load_client(slug, args.clients_dir)
             on = [k for k, v in c.enabled.items() if v] or ["nothing"]
             print(f"OK: client {slug}: enabled = {', '.join(on)}")
+        return 0
+    if args.cmd == "ui":
+        from .ui import serve
+
+        serve(args.port, not args.no_open, args.clients_dir)
         return 0
     if args.cmd == "init-client":
         folder = init_client(args.slug, args.account_group_id, args.name, args.clients_dir)
