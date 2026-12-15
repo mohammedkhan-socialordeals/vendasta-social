@@ -71,6 +71,9 @@ def build_inner() -> str:
     old = 'x.startsWith("https://")'
     assert old in html
     html = html.replace(old, 'x.startsWith("https://") || x.startsWith("data:image/")', 1)  # demo shows its sample image
+    old = "\" and found in Vendasta's list\""
+    assert old in html
+    html = html.replace(old, "\" (demo: nothing was really sent)\"")
     old = "\" and found in Vendasta's list.\""
     assert old in html
     html = html.replace(old, "\" (demo: nothing was really sent).\"")  # keep the demo honest

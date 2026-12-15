@@ -97,7 +97,28 @@
     state.images += 1; log("image-generate", c.account, {status: 200});
     return {live: true, log: [], result: {createdId: "demo" + state.images, urls: [SVG], images_used_today: state.images}};
   }
-  const routes = {status, key, "client/create": createClient, read, "post/save": postSave, "post/list": postList, profile, "profile/save": profileSave, draft, schedule, image,
+  function batch(d) {
+    const c = client(d.client); const posts = d.posts;
+    if (!Array.isArray(posts) || posts.length < 1 || posts.length > 62) fail("Add between 1 and 62 posts.");
+    const id = str(d, "batch_id", 40), ch = d.channels;
+    if (!Array.isArray(ch) || !ch.length) fail("channels must be a list of 1-10 channel ids (ssid).");
+    const who = String(d.approved_by || "");
+    if (posts.some(p => p.mode === "schedule") && !who.trim()) fail("Enter who approved these posts.");
+    if (d.live === true && d.typed !== "SEND " + posts.length + " POSTS") fail("Not confirmed. Nothing was sent.");
+    const results = posts.map((p, i) => {
+      const name = id + "-" + String(i + 1).padStart(2, "0"), row = {name, mode: p.mode};
+      try {
+        if (p.mode === "draft") need(c, "drafts"); else { need(c, "scheduling"); if (!WHO.test(who)) fail("approved_by is required."); const m = (new Date(p.at) - Date.now()) / 60000; if (isNaN(m)) fail("Pick a valid date and time."); if (m < 15) fail("Schedule time must be at least 15 minutes from now."); if (m > 180 * 1440) fail("Schedule time is more than 180 days away. Check the date."); }
+        if (!String(p.text || "").trim()) fail("Post text must be 1-5000 characters.");
+        if (state.posts[c.slug + "/" + name] && state.posts[c.slug + "/" + name].sent) fail("That post was already sent for scheduling. Use a new name.");
+        state.posts[c.slug + "/" + name] = {name, text: p.text, channels: ch, media_urls: p.media_urls || [], sent: d.live === true && p.mode === "schedule"};
+        if (d.live === true) log(p.mode === "draft" ? "draft-create" : "schedule", c.account, {status: 200});
+        return Object.assign(row, {ok: true, result: d.live === true ? {ok: true, read_back_found: true} : {dry_run: true}});
+      } catch (e) { if (e instanceof DemoError) return Object.assign(row, {ok: false, error: e.message}); throw e; }
+    });
+    return {live: d.live === true, results, log: d.live === true ? [] : ["[DEMO DRY-RUN] " + results.length + " request(s) would be sent to Vendasta. Nothing is sent in this demo."]};
+  }
+  const routes = {batch, status, key, "client/create": createClient, read, "post/save": postSave, "post/list": postList, profile, "profile/save": profileSave, draft, schedule, image,
     activity: () => ({rows: state.activity.slice(0, 40)})};
 
   window.fetch = async function (url, opts) {

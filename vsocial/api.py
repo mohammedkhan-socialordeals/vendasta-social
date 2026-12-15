@@ -101,6 +101,7 @@ class Service:
         self.scopes_override = tuple(scopes_override) if scopes_override else None
         self._auth = None
         self._user_id = None
+        self._chan_cache: dict = {}
 
     # ------------------------------------------------------------------ core
     def _token_provider(self):
@@ -207,8 +208,13 @@ class Service:
 
     def _verified_channels(self, client: Client) -> dict:
         """Confirm every channel id really belongs to THIS client's account (never mix clients)."""
+        if client.slug in self._chan_cache:
+            return self._chan_cache[client.slug]
         data = self.list_services(client) if client.enabled.get("read") else self._services_unchecked(client)
-        return {s["ssid"]: str(s.get("serviceType", "")) for s in find_services(data)}
+        found = {s["ssid"]: str(s.get("serviceType", "")) for s in find_services(data)}
+        if not self.dry_run:
+            self._chan_cache[client.slug] = found
+        return found
 
     def _services_unchecked(self, client):
         return self.call("list-services", client, f"{BASE}/v2/social-posts/list-services",

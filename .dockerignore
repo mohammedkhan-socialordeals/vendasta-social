@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+tests
+demo
+docs
+clients
+deploy/.env
+*.pem
+*.key
+key.json
+DISABLED

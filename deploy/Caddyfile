@@ -1,0 +1,21 @@
+# Caddy gets and renews the HTTPS certificate automatically for {$DOMAIN}.
+{$DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		-Server
+	}
+
+	# Search engines: stay away.
+	respond /robots.txt "User-agent: *
+Disallow: /
+" 200
+
+	request_body {
+		max_size 256KB
+	}
+
+	reverse_proxy app:8765
+}

@@ -18,3 +18,7 @@ __pycache__/
 .venv/
 venv/
 *.scheduling.lock
+
+# keep the template
+!.env.example
+!deploy/.env.example

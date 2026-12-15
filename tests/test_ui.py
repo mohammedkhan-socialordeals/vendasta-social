@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_vsocial import AG, CRED, GOOD, PEM, SERVICES, USERINFO, FakeTransport, ok  # noqa: E402
+from test_vsocial import AG, CRED, GOOD, PEM, SERVICES, USERINFO, FakeTransport, Response, ok  # noqa: E402
 from vsocial import config  # noqa: E402
 from vsocial.audit import Audit  # noqa: E402
 from vsocial.ui import App, make_server  # noqa: E402
@@ -233,6 +233,91 @@ class TestProfile(UiTest):
         self.add_client()  # all features OFF: editing the profile sends nothing to Vendasta
         self.assertEqual(self.api("profile/save", {"client": "acme", "profile": self.GOOD_PROFILE})[0], 200)
         self.assertEqual(self.transport.calls, [])
+
+
+class TestBatch(UiTest):
+    def setUp(self):
+        super().setUp()
+        self.api("key", {"json": json.dumps(CRED)})
+        self.add_client(read=True, drafts=True, scheduling=True)
+
+    def body(self, n=2, **kw):
+        when = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+        posts = [{"text": f"Batch post number {i}", "mode": "schedule", "at": when, "media_urls": []} for i in range(1, n + 1)]
+        base = {"client": "acme", "batch_id": "b1", "channels": ["FBP-abc123"], "approved_by": "Kenny Montgomery", "posts": posts}
+        base.update(kw)
+        return base
+
+    def creates(self):
+        return [c for c in self.transport.api_calls() if "social-content/create" in c[1]]
+
+    def test_month_sized_batch_allowed_but_not_more(self):
+        st, res = self.api("batch", dict(self.body(n=62), live=False))
+        self.assertEqual(st, 200, res)
+        self.assertEqual(len(res["results"]), 62)
+        st, res = self.api("batch", dict(self.body(n=63), live=False))
+        self.assertEqual(st, 400)
+        self.assertEqual(self.creates(), [])
+
+    def test_preview_sends_nothing(self):
+        st, res = self.api("batch", dict(self.body(), live=False))
+        self.assertEqual(st, 200, res)
+        self.assertTrue(all(r["ok"] for r in res["results"]))
+        self.assertEqual(self.creates(), [])
+
+    def test_needs_exact_confirmation_phrase(self):
+        for typed in (None, "", "send 2 posts", "SEND 3 POSTS", "acme"):
+            st, res = self.api("batch", dict(self.body(), live=True, typed=typed))
+            self.assertEqual(st, 400)
+        self.assertEqual(self.creates(), [])
+
+    def test_sends_each_with_its_own_time_and_mode(self):
+        b = self.body(3)
+        b["posts"][1] = {"text": "A draft", "mode": "draft", "media_urls": []}
+        b["posts"][2]["at"] = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
+        st, res = self.api("batch", dict(b, live=True, typed="SEND 3 POSTS"))
+        self.assertEqual(st, 200, res)
+        self.assertTrue(all(r["ok"] for r in res["results"]), res)
+        modes = [c[3]["items"][0]["mode"] for c in self.creates()]
+        self.assertEqual(modes, ["PUBLISH_MODE_SCHEDULE", "PUBLISH_MODE_SAVE_DRAFT", "PUBLISH_MODE_SCHEDULE"])
+        times = [c[3]["items"][0].get("scheduleAt") for c in self.creates()]
+        self.assertNotEqual(times[0], times[2])
+        self.assertIsNone(times[1])
+
+    def test_one_bad_post_does_not_stop_the_others_and_resend_cannot_duplicate(self):
+        b = self.body(2)
+        b["posts"][0]["at"] = (datetime.now(timezone.utc) + timedelta(minutes=3)).isoformat()  # too soon
+        st, res = self.api("batch", dict(b, live=True, typed="SEND 2 POSTS"))
+        self.assertFalse(res["results"][0]["ok"])
+        self.assertIn("15 minutes", res["results"][0]["error"])
+        self.assertTrue(res["results"][1]["ok"])
+        self.assertEqual(len(self.creates()), 1)
+        b["posts"][0]["at"] = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        st, res = self.api("batch", dict(b, live=True, typed="SEND 2 POSTS"))  # same batch id again
+        self.assertTrue(res["results"][0]["ok"])
+        self.assertFalse(res["results"][1]["ok"])  # already sent: refused, not duplicated
+        self.assertIn("already sent", res["results"][1]["error"])
+        self.assertEqual(len(self.creates()), 2)
+
+    def test_unknown_outcome_stops_the_rest(self):
+        self.transport.routes["social-content/create"] = [Response(503, {}, "upstream reset")]
+        st, res = self.api("batch", dict(self.body(3), live=True, typed="SEND 3 POSTS"))
+        self.assertTrue(res["results"][0]["outcome_unknown"])
+        self.assertIn("Not attempted", res["results"][1]["error"])
+        self.assertIn("Not attempted", res["results"][2]["error"])
+        self.assertEqual(len(self.creates()), 1)  # never retried, never continued
+
+    def test_validation(self):
+        self.assertEqual(self.api("batch", dict(self.body(63), live=False))[0], 400)
+        self.assertEqual(self.api("batch", dict(self.body(), live=False, approved_by=""))[0], 400)
+        bad = self.body(); bad["posts"][0]["mode"] = "publish-now"
+        self.assertEqual(self.api("batch", dict(bad, live=False))[0], 400)
+        bad = self.body(); bad["posts"][0]["at"] = "not a date"
+        self.assertEqual(self.api("batch", dict(bad, live=False))[0], 400)
+        self.assertEqual(self.api("batch", dict(self.body(), live=False, channels=["FBP-other"]))[0], 200)  # preview ok
+        st, res = self.api("batch", dict(self.body(), live=True, typed="SEND 2 POSTS", channels=["FBP-other"]))
+        self.assertFalse(any(r["ok"] for r in res["results"]))  # channel not on this account: refused
+        self.assertEqual(self.creates(), [])
 
 
 class TestPageSource(unittest.TestCase):
