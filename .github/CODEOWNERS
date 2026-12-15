@@ -1,0 +1,7 @@
+# Every change to safety code and to client permissions needs a review from the web team.
+# Replace @your-org/web-team with the real GitHub team name.
+/vsocial/        @your-org/web-team
+/clients/*/client.json  @your-org/web-team
+/.githooks/      @your-org/web-team
+/.github/        @your-org/web-team
+requirements.txt @your-org/web-team

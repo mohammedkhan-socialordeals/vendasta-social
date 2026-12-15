@@ -1,0 +1,12 @@
+{
+  "slug": "_example",
+  "display_name": "Example client (template, not used)",
+  "account_group_id": "AG-EXAMPLE0001",
+  "enabled": {
+    "read": false,
+    "drafts": false,
+    "scheduling": false,
+    "images": false,
+    "email": false
+  }
+}

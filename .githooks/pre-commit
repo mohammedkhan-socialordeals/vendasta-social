@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Blocks a commit if any staged file looks like it contains a private key or token."""
+import re
+import subprocess
+import sys
+
+PATTERNS = [
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private key"),
+    (re.compile(r'"private_key"\s*:'), "service account key JSON"),
+    (re.compile(r"partner-service-account\.apigateway\.co"), "service account identity"),
+    (re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}"), "JWT / token"),
+]
+files = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+                       capture_output=True, text=True, check=True).stdout.split()
+bad = []
+for f in files:
+    blob = subprocess.run(["git", "show", f":{f}"], capture_output=True).stdout.decode("utf-8", "ignore")
+    # A line may be marked "pragma: allowlist secret" only for clearly fake test values; reviewers check these.
+    lines = [ln for ln in blob.splitlines() if "pragma: allowlist secret" not in ln]
+    text = "\n".join(lines)
+    for rx, label in PATTERNS:
+        if rx.search(text):
+            bad.append(f"{f}: looks like a {label}")
+if bad:
+    print("COMMIT BLOCKED - possible secret:\n  " + "\n  ".join(bad))
+    sys.exit(1)

@@ -1,0 +1,6 @@
+{
+  "name": "Example campaign",
+  "subject": "Example subject line",
+  "preview_text": "Example preview text",
+  "html_file": "example-email.html"
+}
