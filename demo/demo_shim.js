@@ -99,7 +99,7 @@
   }
   function batch(d) {
     const c = client(d.client); const posts = d.posts;
-    if (!Array.isArray(posts) || posts.length < 1 || posts.length > 20) fail("Add between 1 and 20 posts.");
+    if (!Array.isArray(posts) || posts.length < 1 || posts.length > 62) fail("Add between 1 and 62 posts.");
     const id = str(d, "batch_id", 40), ch = d.channels;
     if (!Array.isArray(ch) || !ch.length) fail("channels must be a list of 1-10 channel ids (ssid).");
     const who = String(d.approved_by || "");

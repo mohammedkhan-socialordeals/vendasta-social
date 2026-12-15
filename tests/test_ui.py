@@ -251,6 +251,14 @@ class TestBatch(UiTest):
     def creates(self):
         return [c for c in self.transport.api_calls() if "social-content/create" in c[1]]
 
+    def test_month_sized_batch_allowed_but_not_more(self):
+        st, res = self.api("batch", dict(self.body(n=62), live=False))
+        self.assertEqual(st, 200, res)
+        self.assertEqual(len(res["results"]), 62)
+        st, res = self.api("batch", dict(self.body(n=63), live=False))
+        self.assertEqual(st, 400)
+        self.assertEqual(self.creates(), [])
+
     def test_preview_sends_nothing(self):
         st, res = self.api("batch", dict(self.body(), live=False))
         self.assertEqual(st, 200, res)
@@ -300,7 +308,7 @@ class TestBatch(UiTest):
         self.assertEqual(len(self.creates()), 1)  # never retried, never continued
 
     def test_validation(self):
-        self.assertEqual(self.api("batch", dict(self.body(21), live=False))[0], 400)
+        self.assertEqual(self.api("batch", dict(self.body(63), live=False))[0], 400)
         self.assertEqual(self.api("batch", dict(self.body(), live=False, approved_by=""))[0], 400)
         bad = self.body(); bad["posts"][0]["mode"] = "publish-now"
         self.assertEqual(self.api("batch", dict(bad, live=False))[0], 400)

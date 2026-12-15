@@ -27,7 +27,7 @@ from .config import CAPS, DEFAULT_CLIENTS_DIR, check_name, clean_profile, init_c
 from .transport import Transport
 from .util import REPO_ROOT, ApiError, ConfigError, PolicyError, SecurityError, VSocialError, is_inside, sanitize
 
-MAX_BATCH = 20
+MAX_BATCH = 62  # about a month at two posts a day
 
 MAX_BODY = 64 * 1024
 PAGE = Path(__file__).with_name("ui_page.html")

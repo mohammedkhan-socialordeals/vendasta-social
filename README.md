@@ -59,7 +59,7 @@ The page has the same safety rules as the command line: everything is off per cl
 
 ## Hosted version (one link for the whole team)
 
-For a company link instead of installing on each computer, the web team deploys the app on a small server. Colleagues open `https://<your-domain>`, enter their name and the **team password**, upload the Vendasta key (it stays on the server), add clients, write **several posts at once**, give each a date and time (or save it as a draft) and send them all to Vendasta. Vendasta publishes each scheduled post at its time.
+For a company link instead of installing on each computer, the web team deploys the app on a small server. Colleagues open `https://<your-domain>`, enter their name and the **team password**, upload the Vendasta key (it stays on the server), add clients, write **several posts at once** (up to 62, about a month) or import a CSV plan, give each a date and time (or save it as a draft) and send them all to Vendasta. Vendasta publishes each scheduled post at its time.
 
 Step-by-step for the web team: [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Protections: HTTPS only, slow password hashing, lockout after 5 wrong passwords, short sessions, CSRF and Host/Origin checks, strict content policy, `noindex`, the name typed at sign-in recorded in the audit log, a kill switch, and the same allowlist, dry-run, approval and no-retry rules as everything else. A shared password cannot prove who did what, so keep it inside the team.
 

@@ -220,6 +220,11 @@ textarea.short{min-height:64px}button.tiny{padding:3px 10px;font-size:12px}#mTit
     </div>
     <div class="row"><button class="btn sec" id="bApplyTimes">Fill in the times</button><button class="btn sec" id="bAddTags">Add client hashtags to all posts</button></div>
   </div>
+  <div class="card">
+    <h2>Import a month from a spreadsheet <small class="mute">(optional)</small></h2>
+    <p class="sub">Save your plan as a CSV file with these columns: <code>date</code> (2026-12-20), <code>time</code> (09:00), <code>what</code> (schedule or draft), <code>text</code>, <code>images</code> (https links, separated by spaces). Times use your computer's time zone. Up to 62 posts. Importing only fills the boxes below; nothing is sent until you press Send.</p>
+    <div class="row nomt"><input type="file" id="bCsv" accept=".csv,text/csv"><button class="btn sec" id="bCsvSample">Download a sample file</button></div>
+  </div>
   <div id="bRows"></div>
   <div class="row"><button class="btn sec" id="bAdd">+ Add another post</button></div>
   <div class="card">
@@ -526,6 +531,52 @@ $("#bAddTags").addEventListener("click", async e => busy(e.target, async () => {
     say("#bMsg", "good", "Hashtags added where missing.");
   } catch (err) { say("#bMsg", "err", err.message); }
 }));
+
+function parseCsv(txt) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.some(x => x.trim())) rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some(x => x.trim())) rows.push(row);
+  return rows;
+}
+$("#bCsv").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (f.size > 1000000) throw new Error("That file is too big.");
+    const rows = parseCsv((await f.text()).replace(/^\uFEFF/, "")), head = rows.shift().map(h => h.trim().toLowerCase());
+    const col = n => head.indexOf(n); for (const n of ["date", "time", "what", "text"]) if (col(n) < 0) throw new Error("The file needs a '" + n + "' column.");
+    if (!rows.length) throw new Error("The file has no posts."); if (rows.length > 62) throw new Error("Too many posts. The limit is 62 at a time. Split the file.");
+    const made = [];
+    rows.forEach((r, i) => {
+      const n = i + 2, what = (r[col("what")] || "").trim().toLowerCase(), text = (r[col("text")] || "").trim();
+      if (!["schedule", "draft"].includes(what)) throw new Error("Row " + n + ": 'what' must be schedule or draft.");
+      if (!text) throw new Error("Row " + n + ": the text is empty.");
+      let at = "";
+      if (what === "schedule") {
+        const d = (r[col("date")] || "").trim(), t = (r[col("time")] || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{1,2}:\d{2}$/.test(t) || isNaN(new Date(d + "T" + t.padStart(5, "0")))) throw new Error("Row " + n + ": use date 2026-12-20 and time 09:00.");
+        at = d + "T" + t.padStart(5, "0");
+      }
+      const imgs = col("images") >= 0 ? (r[col("images")] || "").split(/\s+/).filter(Boolean) : [];
+      if (imgs.some(u => !/^https:\/\//i.test(u))) throw new Error("Row " + n + ": image links must start with https://");
+      made.push({what, text, at, imgs});
+    });
+    $("#bRows").replaceChildren();
+    for (const m of made) { const c = addRow(); c.querySelector(".btext").value = m.text; c.querySelector(".bmedia").value = m.imgs.join("\n"); const mo = c.querySelector(".bmode"); mo.value = m.what; mo.dispatchEvent(new Event("change")); if (m.at) c.querySelector(".bat").value = m.at; }
+    say("#bMsg", "good", made.length + " posts loaded. Read them, then press Preview.");
+  } catch (err) { say("#bMsg", "err", err.message); }
+  e.target.value = "";
+});
+$("#bCsvSample").addEventListener("click", () => {
+  const sample = "date,time,what,text,images\n2026-12-20,09:00,schedule,\"Example post one #YourBrand\",\n2026-12-21,12:30,draft,\"Example draft\",https://example.com/photo.jpg\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([sample], {type: "text/csv"})); a.download = "sample-month-plan.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
 function collectBatch() {
   const channels = [...document.querySelectorAll("#bChannels input:checked")].map(i => i.value);
   if (!$("#bClient").value) throw new Error("Choose a client.");
